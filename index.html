@@ -1,0 +1,945 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>일주 공원</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;background:#1d2b22;color:#2b2b2b;overflow:hidden}
+#login{position:fixed;inset:0;display:flex;align-items:flex-start;justify-content:center;padding:16px;background:linear-gradient(160deg,#cfe9c4,#f6efd2 60%,#f4d9b8);z-index:10;overflow:auto}
+.card{background:#fffdf6;border-radius:20px;padding:24px 22px;width:100%;max-width:400px;box-shadow:0 10px 40px rgba(60,80,40,.25);margin:auto}
+.card h1{margin:0 0 4px;font-size:24px}
+.card p.sub{margin:0 0 14px;color:#7a7a6a;font-size:14px}
+label{display:block;font-size:13px;color:#6b6b5b;margin:12px 0 5px}
+input[type=text],input[type=date],select{width:100%;padding:11px 12px;border:1.5px solid #d9d4bf;border-radius:12px;font-size:16px;background:#fff;font-family:inherit}
+.row{display:flex;gap:8px}
+.row>*{flex:1}
+.seg label{margin:0;display:flex}
+.seg input{display:none}
+.seg span{flex:1;text-align:center;padding:11px;border:1.5px solid #d9d4bf;border-radius:12px;cursor:pointer;font-size:15px;background:#fff}
+.seg input:checked+span{background:#4c9a5f;color:#fff;border-color:#4c9a5f}
+.parks{display:flex;gap:8px}
+.parks label{flex:1;margin:0;display:block}
+.parks input{display:none}
+.parks span{display:block;text-align:center;padding:10px 4px;border:1.5px solid #d9d4bf;border-radius:12px;font-size:13px;background:#fff;cursor:pointer;line-height:1.35}
+.parks i{display:block;font-size:26px;font-style:normal}
+.parks small{color:#8a8a78;font-size:11px}
+.parks input:checked+span{border-color:#4c9a5f;background:#eaf5e6;font-weight:700}
+#pillarPrev{margin-top:14px;padding:10px 12px;background:#f1f6e6;border-radius:12px;font-size:14px;text-align:center;min-height:42px}
+button.main{width:100%;margin-top:16px;padding:14px;border:0;border-radius:14px;background:#4c9a5f;color:#fff;font-size:17px;font-weight:700;cursor:pointer}
+button.main:active{background:#3d8650}
+.note{font-size:11.5px;color:#9a9a88;margin-top:10px;line-height:1.5}
+#err{color:#c0392b;font-size:13px;margin-top:8px;min-height:16px}
+#game{position:fixed;inset:0;display:none}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#top{position:absolute;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top) + 8px) 10px 8px;display:flex;flex-wrap:wrap;gap:6px;justify-content:space-between;align-items:center;pointer-events:none}
+.pill{background:rgba(255,253,246,.92);border-radius:999px;padding:6px 12px;font-size:13px;pointer-events:auto;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+#log{position:absolute;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 66px);pointer-events:none;display:flex;flex-direction:column;gap:3px;align-items:flex-start}
+#log div{background:rgba(0,0,0,.45);color:#fff;padding:4px 10px;border-radius:10px;font-size:13px;max-width:92%;transition:opacity 1s}
+#log b{color:#ffe08a}
+#bar{position:absolute;left:0;right:0;bottom:0;padding:8px 10px calc(env(safe-area-inset-bottom) + 8px);display:flex;gap:8px;background:linear-gradient(transparent,rgba(0,0,0,.25))}
+#bar input{flex:1;min-width:0;padding:12px 14px;border:0;border-radius:999px;font-size:16px;font-family:inherit;background:rgba(255,253,246,.96)}
+#bar button{border:0;border-radius:999px;padding:0 16px;font-size:16px;background:#4c9a5f;color:#fff;font-weight:700;cursor:pointer}
+#bar button.w{background:#f2b84b;font-size:20px;padding:0 14px}
+.modal{position:absolute;background:#fffdf6;border-radius:18px;padding:16px;box-shadow:0 8px 28px rgba(0,0,0,.35);display:none;width:min(340px,94vw);max-height:80vh;overflow:auto}
+#info{left:50%;top:calc(env(safe-area-inset-top) + 76px);transform:translateX(-50%)}
+#trade,#offer{left:50%;top:50%;transform:translate(-50%,-50%);z-index:5}
+.modal h3{margin:0 0 2px;font-size:18px}
+.meta{font-size:13px;color:#7a7a6a;margin-bottom:6px;line-height:1.45}
+.hearts{font-size:18px;letter-spacing:2px;margin:4px 0}
+.cbar{height:8px;border-radius:6px;background:#ece8d6;overflow:hidden;margin:4px 0 2px}
+.cbar div{height:100%;background:linear-gradient(90deg,#f6a5c0,#e8574a)}
+.tag{display:inline-block;background:#f1f6e6;border-radius:8px;padding:2px 7px;font-size:12px;margin:2px 3px 0 0}
+.tag.bad{background:#fbe6e3}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.btns button{flex:1 1 45%;padding:10px;border:0;border-radius:12px;font-size:15px;cursor:pointer;background:#ece8d6}
+.btns button.g{background:#4c9a5f;color:#fff;font-weight:700}
+.btns button.p{background:#f4a6c0;color:#5a1f33;font-weight:700}
+.btns button.y{background:#f2b84b;color:#4a3300;font-weight:700}
+.btns button:disabled{opacity:.5}
+.sec{font-size:13px;font-weight:700;margin:10px 0 2px;color:#4c6b3f}
+.step{display:flex;justify-content:space-between;align-items:center;padding:5px 0;font-size:14px}
+.ctl{display:flex;align-items:center;gap:5px}
+.ctl button{width:34px;height:32px;border:0;border-radius:9px;background:#ece8d6;font-size:14px;cursor:pointer}
+.ctl b{min-width:26px;text-align:center}
+#tmsg{font-size:13px;color:#a0522d;min-height:18px;margin-top:6px;line-height:1.4}
+#toast{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);background:rgba(0,0,0,.72);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;text-align:center;max-width:88vw;z-index:9}
+#shop{left:50%;top:50%;transform:translate(-50%,-50%);z-index:6}
+#mapBtn{cursor:pointer}
+.lmodal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-start;justify-content:center;padding:16px;z-index:30;overflow:auto}
+.lcard{background:#fffdf6;border-radius:20px;padding:22px;width:100%;max-width:400px;margin:auto;box-shadow:0 10px 40px rgba(0,0,0,.35);max-height:88vh;overflow:auto}
+.lcard h2{margin:0 0 10px;font-size:20px}
+.lcard ul{margin:8px 0;padding-left:18px;font-size:14px;line-height:1.7;color:#444}
+.sub2{flex:1;padding:11px;border:1.5px solid #d9d4bf;border-radius:12px;background:#fff;font-size:14px;cursor:pointer;font-family:inherit}
+.hitem{display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #eee7d4;font-size:13.5px;line-height:1.45}
+.hitem small{margin-left:auto;color:#9a9a88;white-space:nowrap}
+.gbuy,.ggive{border:0;border-radius:10px;padding:7px 12px;background:#4c9a5f;color:#fff;font-weight:700;cursor:pointer;font-size:13px}
+.gbuy:disabled{background:#ccc}
+</style>
+</head>
+<body>
+
+<div id="login">
+  <form class="card" id="form" autocomplete="off">
+    <h1>🌳 일주 공원</h1>
+    <p class="sub">나의 일주를 달고 공원을 산책해요</p>
+    <label>공원 선택 (공원마다 독립된 공간이에요)</label>
+    <div class="parks">
+      <label><input type="radio" name="park" value="forest" checked><span><i>🌲</i>숲속 공원<br><small>한적한 산책</small></span></label>
+      <label><input type="radio" name="park" value="sakura"><span><i>🌸</i>벚꽃 공원<br><small>꽃잎이 흩날려요</small></span></label>
+      <label><input type="radio" name="park" value="maple"><span><i>🍁</i>단풍 공원<br><small>가을 정취</small></span></label>
+    </div>
+    <label>닉네임 (최대 8자)</label>
+    <input type="text" id="nick" maxlength="8" placeholder="예: 달빛" required>
+    <label>성별</label>
+    <div class="row seg">
+      <label><input type="radio" name="g" value="M"><span>남성</span></label>
+      <label><input type="radio" name="g" value="F"><span>여성</span></label>
+    </div>
+    <label>양력 생년월일</label>
+    <input type="date" id="date" min="1900-01-01" max="2030-12-31" required>
+    <label>태어난 시 (모르면 건너뛰기)</label>
+    <select id="hour"><option value="">모름</option></select>
+    <div id="pillarPrev">생년월일을 입력하면 일주가 보여요</div>
+    <div id="err"></div>
+    <div class="row" style="margin-top:12px">
+      <button type="button" class="sub2" id="helpBtn">📖 게임 설명</button>
+      <button type="button" class="sub2" id="histBtn">📜 교환·선물 기록</button>
+    </div>
+    <button class="main" type="submit" style="margin-top:10px">공원 입장</button>
+    <div class="note">23시 이후 출생은 다음 날 일주로 계산합니다(야자시 기준은 만세력마다 다를 수 있어요). 입력한 정보와 재물은 이 기기에만 저장됩니다.</div>
+    <div class="note" style="color:#4c6b3f">🌐 GitHub Pages + 실시간 중계 서버를 통해 <b>다른 기기의 실제 사람들</b>과 연결돼요. 같은 공원을 선택하면 서로 대화·인사·선물·교환을 할 수 있어요. 공용 중계 특성상 채널이 공개되니 개인정보는 채팅에 쓰지 마세요.</div>
+  </form>
+</div>
+
+<div class="lmodal" id="helpModal">
+  <div class="lcard">
+    <h2>📖 일주 공원 게임 설명</h2>
+    <ul>
+      <li>🌳 <b>공원 산책</b>: 화면을 터치하면 그곳으로 걸어가요. 방향키(WASD·화살표)로도 이동할 수 있어요.</li>
+      <li>🪙 <b>코인 · 🌼 꽃 줍기</b>: 공원 곳곳에 반짝이는 코인과 꽃이 나타나요. 가까이 가면 자동으로 주워요.</li>
+      <li>⭐ <b>인기 레벨</b>: 코인을 많이 모을수록 인기 레벨(새싹→산책러→단골→공원 스타→공원 전설)이 올라가요.</li>
+      <li>👋 <b>인사 · 대화</b>: 사람을 눌러 인사하고, 채팅으로 대화하면 친밀도가 올라가요.</li>
+      <li>💞 <b>궁합</b>: 두 사람의 일주로 궁합을 계산해요. 궁합 75점 이상이면 🌸 꽃 선물을 할 수 있어요.</li>
+      <li>🔄 <b>물물 교환</b>: 코인과 꽃을 주고받을 수 있어요.</li>
+      <li>🎁 <b>선물 가게</b>: 공원에 있는 선물 가게에서 코인으로 5가지 선물을 사서 원하는 상대에게 선물하세요.</li>
+      <li>👥 <b>방 인원</b>: 한 공원에는 최대 20명까지 입장할 수 있어요. 새 친구가 오면 공원 주민(가상 인물)이 자리를 비워요.</li>
+      <li>🗺 <b>미니맵</b>: 오른쪽 위의 지도 버튼으로 미니맵을 보거나 닫을 수 있어요. 선물 가게 위치도 표시돼요.</li>
+    </ul>
+    <button class="main" type="button" onclick="document.getElementById('helpModal').style.display='none'">시작할게요!</button>
+  </div>
+</div>
+<div class="lmodal" id="histModal">
+  <div class="lcard">
+    <h2>📜 교환 · 꽃선물 기록</h2>
+    <div id="histList"></div>
+    <button class="main" type="button" onclick="document.getElementById('histModal').style.display='none'" style="margin-top:12px">닫기</button>
+  </div>
+</div>
+
+<div id="game">
+  <canvas id="cv"></canvas>
+  <div id="top">
+    <div class="pill" id="who"></div>
+    <div class="pill" id="wealth"></div>
+    <div style="display:flex;gap:6px">
+      <div class="pill" id="mapBtn">🗺 닫기</div>
+      <div class="pill" id="count"></div>
+    </div>
+  </div>
+  <div id="log"></div>
+  <div class="modal" id="info"></div>
+  <div class="modal" id="trade"></div>
+  <div class="modal" id="offer"></div>
+  <div class="modal" id="shop"></div>
+  <div id="toast"></div>
+  <div id="bar">
+    <button class="w" id="waveBtn" title="가까운 사람에게 인사">👋</button>
+    <button class="w" id="shopBtn" title="선물 가게" style="background:#e88fb0">🎁</button>
+    <input type="text" id="msg" maxlength="60" placeholder="말 걸어보세요 (궁합·코인·교환·꽃)" autocomplete="off">
+    <button id="send">전송</button>
+    <button id="exit" style="background:#8a8a7a;padding:0 12px">이동</button>
+  </div>
+</div>
+
+<script src="https://unpkg.com/mqtt@5/dist/mqtt.min.js"></script>
+<script>
+/* ========= 일주 · 궁합 계산 ========= */
+const STEM_K="갑을병정무기경신임계", STEM_H="甲乙丙丁戊己庚辛壬癸";
+const BR_K="자축인묘진사오미신유술해", BR_H="子丑寅卯辰巳午未申酉戌亥";
+const ELEM=["木","木","火","火","土","土","金","金","水","水"];
+const ELEM_COLOR={木:"#4caf6a",火:"#e8574a",土:"#d9a441",金:"#b9bfd0",水:"#4a8fe0"};
+function jdn(y,m,d){
+  const a=Math.floor((14-m)/12), yy=y+4800-a, mm=m+12*a-3;
+  return d+Math.floor((153*mm+2)/5)+365*yy+Math.floor(yy/4)-Math.floor(yy/100)+Math.floor(yy/400)-32045;
+}
+function dayPillar(y,m,d,h){
+  let n=jdn(y,m,d);
+  if(h!==null && h!==undefined && h!=="" && +h>=23) n+=1;
+  const i=((n+49)%60+60)%60;
+  const s=i%10,b=i%12;
+  return {idx:i,stem:s,branch:b,ko:STEM_K[s]+BR_K[b],hanja:STEM_H[s]+BR_H[b],elem:ELEM[s],color:ELEM_COLOR[ELEM[s]]};
+}
+function pillarFromDateStr(ds,h){
+  const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(ds||""); if(!m) return null;
+  return dayPillar(+m[1],+m[2],+m[3],h);
+}
+/* 두 일주의 궁합(일간 합·오행 상생상극, 일지 육합·삼합·충) — 재미용 간이 계산 */
+function compat(a,b){
+  let s=60;const tags=[];
+  if(a.stem!==b.stem && a.stem%5===b.stem%5){s+=14;tags.push(["천간합 💞",1])}
+  if((a.branch+b.branch)%12===1){s+=14;tags.push(["지지 육합 🤝",1])}
+  else if(a.branch!==b.branch && a.branch%4===b.branch%4){s+=10;tags.push(["지지 삼합 ✨",1])}
+  if((a.branch-b.branch+12)%12===6){s-=14;tags.push(["지지 충 ⚡",0])}
+  const d=((b.stem>>1)-(a.stem>>1)+5)%5;
+  if(d===0){s+=3;tags.push(["같은 오행",1])}
+  else if(d===1||d===4){s+=9;tags.push(["오행 상생 🌱",1])}
+  else{s-=4;tags.push(["오행 상극",0])}
+  if(a.idx===b.idx){s+=5;tags.push(["같은 일주",1])}
+  s+=((a.idx*b.idx+a.idx+b.idx)%7)-3;
+  s=Math.max(15,Math.min(99,s));
+  return {score:s,tags,label:s>=90?"천생연분":s>=80?"찰떡궁합":s>=75?"좋은 궁합":s>=60?"무난한 사이":s>=45?"노력형 사이":"티격태격 사이"};
+}
+const COMPAT_OK=75;
+
+/* ========= 공원 정의 ========= */
+const PARKS=[
+ {id:"forest",name:"숲속 공원",emoji:"🌲",seed:7,grass:["#7fc47a","#74b870"],trees:[["#3f9150","#4fa862"],["#2f7d43","#3f9150"],["#4a9a55","#5db36a"]],trunk:"#7a5230",path:"#e6d5a8",pathEdge:"#d4c08e",water:"#58a9d6",shore:"#9ad0e8",
+  pond:{x:1150,y:300,rx:160,ry:100},benches:[{x:560,y:500},{x:1040,y:600},{x:800,y:440},{x:900,y:800}],fl:["#fff","#ffd1e0","#ffe58a","#d6c4ff"],part:null},
+ {id:"sakura",name:"벚꽃 공원",emoji:"🌸",seed:21,grass:["#9bd48f","#90cc86"],trees:[["#f4a6c0","#f9c6d8"],["#ee8fb0","#f6b3ca"],["#f8c2d4","#fde0ea"]],trunk:"#6b4a3a",path:"#efe2cf",pathEdge:"#dccdb4",water:"#6fb7dc",shore:"#b8dff0",
+  pond:{x:420,y:830,rx:170,ry:90},benches:[{x:560,y:500},{x:1040,y:600},{x:800,y:440},{x:1180,y:480}],fl:["#fff","#ffd1e0","#ffc6d9","#fff3b0"],part:{c:["#ffd1e0","#ffb7cf","#fff"],kind:"petal"}},
+ {id:"maple",name:"단풍 공원",emoji:"🍁",seed:33,grass:["#b9b76c","#aeac60"],trees:[["#d9531e","#e8742b"],["#c0392b","#d9534a"],["#e5a82e","#f2c24d"],["#b8461a","#d16a2a"]],trunk:"#6a4426",path:"#e8d3a6",pathEdge:"#cdb88a",water:"#5a9fb8",shore:"#9cc7d6",
+  pond:{x:1180,y:860,rx:150,ry:85},benches:[{x:560,y:500},{x:1040,y:600},{x:800,y:640},{x:500,y:250}],fl:["#fff3b0","#ffd18a","#ffb08a","#e8d6ff"],part:{c:["#d9531e","#e5a82e","#c0392b"],kind:"leaf"}}
+];
+let PARK=null;
+
+/* ========= 로그인 폼 ========= */
+const $=id=>document.getElementById(id);
+for(let h=0;h<24;h++){const o=document.createElement("option");o.value=h;o.textContent=String(h).padStart(2,"0")+"시";$("hour").appendChild(o);}
+function updatePrev(){
+  const p=pillarFromDateStr($("date").value,$("hour").value);
+  $("pillarPrev").innerHTML=p?`내 일주: <b>${p.ko}</b> (${p.hanja}) · 일간 ${p.elem}`:"생년월일을 입력하면 일주가 보여요";
+}
+$("date").addEventListener("input",updatePrev);$("hour").addEventListener("input",updatePrev);
+try{
+  const saved=JSON.parse(localStorage.getItem("ilju.me")||"null");
+  if(saved){$("nick").value=saved.nick;$("date").value=saved.date;$("hour").value=saved.hour;
+    const r=document.querySelector(`input[name=g][value=${saved.g}]`);if(r)r.checked=true;
+    const pr=document.querySelector(`input[name=park][value=${saved.park}]`);if(pr)pr.checked=true;updatePrev();}
+}catch(e){}
+$("form").addEventListener("submit",e=>{
+  e.preventDefault();
+  const nick=$("nick").value.trim(), g=(document.querySelector("input[name=g]:checked")||{}).value, date=$("date").value, hour=$("hour").value;
+  const park=document.querySelector("input[name=park]:checked").value;
+  if(!nick){$("err").textContent="닉네임을 입력해 주세요";return;}
+  if(!g){$("err").textContent="성별을 선택해 주세요";return;}
+  if(!pillarFromDateStr(date,hour)){$("err").textContent="생년월일을 확인해 주세요";return;}
+  $("err").textContent="";
+  try{localStorage.setItem("ilju.me",JSON.stringify({nick,g,date,hour,park}));}catch(e){}
+  startGame({nick,g,date,hour,park});
+});
+
+/* ========= 첫 화면 팝업 · 교환/선물 기록 ========= */
+function openL(id){$(id).style.display="flex";if(id==="histModal")renderHist();}
+$("helpBtn").onclick=()=>openL("helpModal");
+$("histBtn").onclick=()=>openL("histModal");
+function getHist(){try{return JSON.parse(localStorage.getItem("ilju.hist")||"[]")}catch(e){return[]}}
+function pushHist(t,txt){try{const h=getHist();h.unshift({t,txt,at:Date.now()});localStorage.setItem("ilju.hist",JSON.stringify(h.slice(0,50)))}catch(e){}}
+function renderHist(){
+  const h=getHist();
+  $("histList").innerHTML=h.length?h.map(x=>{const d=new Date(x.at);
+    return `<div class="hitem"><span>${x.t==="trade"?"🔄":"🌸"}</span><span>${esc(x.txt)}</span><small>${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}</small></div>`}).join("")
+    :'<p class="sub" style="text-align:center;padding:16px 0">아직 기록이 없어요. 교환이나 꽃 선물을 해보세요!</p>';
+}
+try{if(!localStorage.getItem("ilju.helpSeen")){openL("helpModal");localStorage.setItem("ilju.helpSeen","1")}}catch(e){}
+
+/* ========= 인기 레벨 (누적 코인 기준) ========= */
+const POP=[["새싹",0],["산책러",30],["단골",100],["공원 스타",250],["공원 전설",500]];
+function popLevel(c){let l=0;POP.forEach((p,i)=>{if(c>=p[1])l=i});return l}
+
+/* ========= 월드 ========= */
+const W=1600,H=1100;
+const FOUNT={x:800,y:550,r:44};
+const SHOP={x:290,y:200,r:66};
+const GIFTS=[["🌹","장미꽃",10],["🍫","초콜릿",15],["🧸","곰인형",25],["💄","향수",35],["💎","보석 반지",60]];
+let POND,trees=[],flowers=[],benches=[];
+function rng(seed){return()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;}}
+function buildWorld(){
+  POND=PARK.pond;benches=PARK.benches;trees=[];flowers=[];
+  const r=rng(PARK.seed);
+  while(trees.length<46){
+    const x=40+r()*(W-80),y=60+r()*(H-100);
+    if(Math.abs(y-550)<70||Math.abs(x-800)<70)continue;
+    if(Math.hypot(x-SHOP.x,y-SHOP.y)<105)continue;
+    if(Math.hypot(x-800,y-550)<150)continue;
+    if(((x-POND.x)/(POND.rx+30))**2+((y-POND.y)/(POND.ry+30))**2<1)continue;
+    if(benches.some(b=>Math.hypot(b.x-x,b.y-y)<50))continue;
+    if(trees.some(t=>Math.hypot(t.x-x,t.y-y)<60))continue;
+    const col=PARK.trees[Math.floor(r()*PARK.trees.length)];
+    trees.push({x,y,s:.85+r()*.5,c1:col[0],c2:col[1]});
+  }
+  for(let i=0;i<160;i++)flowers.push({x:r()*W,y:r()*H,c:PARK.fl[i%4]});
+}
+function blocked(x,y){
+  if(x<30||y<40||x>W-30||y>H-20)return true;
+  if(((x-POND.x)/POND.rx)**2+((y-POND.y)/POND.ry)**2<1)return true;
+  if(Math.hypot(x-FOUNT.x,y-FOUNT.y)<FOUNT.r+6)return true;
+  if(Math.hypot(x-SHOP.x,y-SHOP.y)<SHOP.r)return true;
+  for(const t of trees)if(Math.hypot(t.x-x,t.y-y)<16*t.s)return true;
+  return false;
+}
+
+/* ========= 코인 / 꽃 (주울 것들) =========
+   시간 구간(45초)마다 같은 규칙으로 위치가 정해져서, 서버 없이도 같은 공원 사람들에게 같은 곳에 나타나요. */
+const EP=45000, taken=new Set(), epCache=new Map();
+function spawnsFor(e){
+  if(epCache.has(e))return epCache.get(e);
+  const r=rng((PARK.seed*100003+e)>>>0),list=[];
+  for(let i=0;i<18;i++){
+    let x=0,y=0;
+    for(let k=0;k<10;k++){x=60+r()*(W-120);y=70+r()*(H-130);if(!blocked(x,y))break}
+    const flower=i>=14;
+    list.push({id:e+"-"+i,x,y,k:flower?"f":"c",v:flower?1:(i%7===0?10:i%3===0?3:1)});
+  }
+  epCache.set(e,list);
+  if(epCache.size>4)epCache.delete(Math.min(...epCache.keys()));
+  return list;
+}
+function pickups(){
+  const e=Math.floor(Date.now()/EP);
+  return spawnsFor(e).concat(spawnsFor(e-1)).filter(c=>!taken.has(c.id));
+}
+function takePickup(c){
+  taken.add(c.id);Net.send({t:"take",id:c.id});
+  if(c.k==="f"){me.inv.flower++;effects.push({x:me.x,y:me.y-60,t:0,e:"+1 🌸"})}
+  else{const bl=popLevel(me.inv.tot||0);me.inv.tot=(me.inv.tot||0)+c.v;me.inv.coin+=c.v;effects.push({x:me.x,y:me.y-60,t:0,e:`+${c.v} 🪙`});
+    const al=popLevel(me.inv.tot);
+    if(al>bl){toast(`🎉 인기 레벨 상승! ⭐${POP[al][0]} (누적 코인 ${me.inv.tot})`);addLog(`⭐ 인기 레벨이 <b>${POP[al][0]}</b>(으)로 올랐어요!`)}}
+  saveInv();updateWealth();
+}
+function drawPickup(c,t){
+  const bob=Math.sin(t*3+c.x)*2.5;
+  ctx.fillStyle="rgba(0,0,0,.18)";ctx.beginPath();ctx.ellipse(c.x,c.y+2,8,3,0,0,6.3);ctx.fill();
+  if(c.k==="f"){
+    ctx.font="20px sans-serif";ctx.textAlign="center";ctx.fillText("🌼",c.x,c.y-5+bob);
+  }else{
+    const big=c.v>=10,mid=c.v===3,r=big?10:mid?8:6.5;
+    ctx.fillStyle=big?"#f5c518":mid?"#d5d9e0":"#c98a4b";
+    ctx.beginPath();ctx.arc(c.x,c.y-8+bob,r,0,6.3);ctx.fill();
+    ctx.strokeStyle="rgba(0,0,0,.25)";ctx.lineWidth=1.5;ctx.stroke();
+    ctx.strokeStyle="rgba(255,255,255,.55)";ctx.beginPath();ctx.arc(c.x,c.y-8+bob,r*0.58,0,6.3);ctx.stroke();
+  }
+  const sp=(Math.sin(t*5+c.y)+1)/2;
+  ctx.fillStyle=`rgba(255,255,255,${.3+sp*.6})`;
+  ctx.fillRect(c.x+6,c.y-18+bob,2,6);ctx.fillRect(c.x+4,c.y-16+bob,6,2);
+}
+
+/* ========= 플레이어 ========= */
+let me=null,players=new Map(),effects=[],selected=null,friends={},myKey="",trade=null,incoming=null,parts=[];
+const SPEED=140,NEAR=140;
+function mkPlayer(o){
+  return Object.assign({x:800,y:650,tx:null,ty:null,face:1,moving:false,bubble:"",bubbleUntil:0,seen:Date.now()},o);
+}
+function pname(p){return p.name+"-"+p.pillar.ko}
+
+const NPC_DEFS=[
+  ["달빛","F","1992-03-14",5],["솔바람","M","1985-11-02",14],["하늘","F","1998-07-21",""],
+  ["구름","M","1977-01-30",9],["보리","F","2001-09-09",22],["한결","M","1969-05-05",3]
+];
+const GREET_R=["안녕하세요! 반가워요 😊","오, 안녕하세요~ 날씨 좋죠?","어서 오세요! 공원 처음이세요?","안녕하세요~ 산책 나오셨군요!"];
+const CHAT_R=["그러게요, 저도 그렇게 생각해요","오 정말요? 더 얘기해주세요!","오늘 산책하기 딱 좋은 날이에요","저는 연못 쪽 벤치를 제일 좋아해요","ㅎㅎ 재밌네요","분수 근처가 제일 활기차요","커피 한 잔 하고 싶은 날씨네요 ☕"];
+const NPC_TALK=["산책하기 좋다~","오늘 하늘 예쁘네요","벤치에서 좀 쉴까?","꽃이 많이 피었어요 🌼","반짝이는 거 발견! 🪙"];
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+
+function loadInv(){
+  try{const v=JSON.parse(localStorage.getItem("ilju.inv."+myKey)||"null");if(v)return Object.assign({coin:0,flower:0,recv:0},v)}catch(e){}
+  return {coin:5,flower:1,recv:0,tot:0,gifts:[]};
+}
+function saveInv(){try{localStorage.setItem("ilju.inv."+myKey,JSON.stringify(me.inv))}catch(e){}}
+function updateWealth(){
+  const i=me.inv;
+  $("wealth").textContent=`🪙 ${i.coin} · 🌸 ${i.flower}`+(i.recv?` · 🎁 ${i.recv}`:"")+` · ⭐${POP[popLevel(i.tot||0)][0]}`;
+}
+
+function startGame(info){
+  PARK=PARKS.find(p=>p.id===info.park)||PARKS[0];buildWorld();
+  $("login").style.display="none";$("game").style.display="block";
+  const pil=pillarFromDateStr(info.date,info.hour);
+  myKey=info.nick+"-"+pil.ko;
+  me=mkPlayer({id:"u"+Math.random().toString(36).slice(2,9),name:info.nick,g:info.g,pillar:pil,x:780+Math.random()*40,y:640,npc:false,me:true,greeted:{},chatted:{},gifted:{},traded:{},met:{},pending:null,inv:loadInv()});
+  players.clear();players.set(me.id,me);
+  try{friends=JSON.parse(localStorage.getItem("ilju.f."+myKey)||"{}")}catch(e){friends={}}
+  NPC_DEFS.forEach((d,i)=>{
+    const p=mkPlayer({id:"npc"+i,name:d[0],g:d[1],pillar:pillarFromDateStr(d[2],d[3]),x:300+Math.random()*1000,y:200+Math.random()*750,npc:true,wait:Math.random()*3,replyAt:0,replyTxt:"",
+      inv:{coin:8+Math.floor(Math.random()*35),flower:Math.floor(Math.random()*5)},rate:2+Math.floor(Math.random()*3)});
+    for(let k=0;k<20&&blocked(p.x,p.y);k++){p.x=300+Math.random()*1000;p.y=200+Math.random()*750}
+    players.set(p.id,p);
+  });
+  if(PARK.part)for(let i=0;i<36;i++)parts.push({u:Math.random(),v:Math.random(),vy:.04+Math.random()*.05,vx:(Math.random()-.5)*.03,ph:Math.random()*6,s:3+Math.random()*3,c:pick(PARK.part.c)});
+  $("who").innerHTML=`<b>${esc(pname(me))}</b> (${me.pillar.hanja})`;
+  updateWealth();
+  Net.init();Net.send({t:"state",p:pub(me)});
+  addLog(`${PARK.emoji} ${PARK.name}에 입장! 화면을 터치하면 걸어가요 🚶`);
+  addLog("반짝이는 🪙코인과 🌼꽃을 주워보세요");
+  resize();last=performance.now();requestAnimationFrame(loop);
+}
+function pub(p){return {id:p.id,name:p.name,g:p.g,pillar:p.pillar,x:Math.round(p.x),y:Math.round(p.y),face:p.face,moving:p.moving}}
+
+/* ========= 네트워크 어댑터 =========
+   GitHub Pages는 정적 호스팅이라 서버 코드를 실행할 수 없으므로,
+   페이지는 GitHub에서 서빙하고 실시간 채팅은 공용 MQTT 브로커(wss)가 중계합니다.
+   GitHub Pages는 HTTPS라서 ws:// 는 차단(mixed content)되며 반드시 wss:// 를 사용합니다.
+   연결이 끊기면 자동 재접속하며, 0.4초마다 상태를 보내 하트비트(접속자 목록 갱신)를 합니다. */
+const Net={ch:null,ready:false,mode:"none",
+init(){
+  this.topic="ilju-park-v3-"+PARK.id;
+  if(window.mqtt){
+    try{
+      this.ch=mqtt.connect("wss://broker.emqx.io:8084/mqtt",{
+        clientId:"ilju-"+Math.random().toString(16).slice(2,10)+"-"+Date.now().toString(36),
+        clean:true,keepalive:30,reconnectPeriod:4000,connectTimeout:8000});
+      this.ch.on("connect",()=>{
+        const first=!this.ready;
+        this.ready=true;this.mode="mqtt";
+        this.ch.subscribe(this.topic);
+        if(first){
+          addLog("🌐 온라인 연결! 다른 기기의 실제 사람들과 만날 수 있어요");
+          if(me)this.send({t:"state",p:pub(me)});
+        }
+      });
+      this.ch.on("message",(t,payload)=>{try{onNet(JSON.parse(payload.toString()))}catch(e){}});
+      this.ch.on("reconnect",()=>{if(this.ready)addLog("🔌 연결이 잠깐 끊겨 다시 접속 중이에요...");this.ready=false});
+      this.ch.on("error",()=>{});
+    }catch(e){}
+  }
+  if(this.mode==="none")setTimeout(()=>{if(this.mode==="none")addLog("⚠ 온라인 중계에 연결하지 못했어요. 잠시 후 자동으로 다시 시도해요")},9000);
+  addEventListener("beforeunload",()=>this.send({t:"bye",id:me&&me.id}));
+},
+send(m){if(!this.ready||!this.ch)return;try{this.ch.publish(this.topic,JSON.stringify(m))}catch(e){}}};
+function onNet(m){
+  if(!me||!m)return;
+  if(m.t==="state"){
+    if(m.p.id===me.id)return;
+    let p=players.get(m.p.id);
+    if(!p){
+      if(players.size>=20){
+        let nid=null;players.forEach(q=>{if(q.npc&&nid===null)nid=q.id});
+        if(nid!==null){const np=players.get(nid);players.delete(nid);addLog(`👥 방이 가득 차 <b>${esc(pname(np))}</b>님(주민)이 자리를 비웠어요 (${players.size}/20)`)}
+      }
+      p=mkPlayer(Object.assign({npc:false,remote:true},m.p));players.set(p.id,p);addLog(`<b>${esc(pname(p))}</b>님이 입장했어요`);
+    }
+    else{p.tx2=m.p.x;p.ty2=m.p.y;p.face=m.p.face;p.moving=m.p.moving;}
+    p.seen=Date.now();
+  }else if(m.t==="chat"){
+    const p=players.get(m.id);if(!p)return;
+    p.bubble=m.text;p.bubbleUntil=Date.now()+5000;addLog(`<b>${esc(pname(p))}</b>: ${esc(m.text)}`);
+    if(dist(p,me)<170)bump(p,1,"chatted",8000);
+  }else if(m.t==="greet"){
+    const p=players.get(m.id);if(!p)return;
+    p.bubble=m.to===me.id?`👋 안녕하세요, ${me.name}님!`:"👋 안녕하세요~";p.bubbleUntil=Date.now()+4000;
+    effects.push({x:p.x,y:p.y-60,t:0,e:"👋"});
+    if(m.to===me.id){addLog(`<b>${esc(pname(p))}</b>님이 인사했어요 👋`);bump(p,2,"greeted",15000);}
+  }else if(m.t==="take"){
+    taken.add(m.id);
+  }else if(m.t==="gift"){
+    const p=players.get(m.id);if(!p||m.to!==me.id)return;
+    me.inv.recv++;saveInv();updateWealth();
+    effects.push({x:p.x,y:p.y-60,t:0,e:"🌸"});
+    p.bubble="🌸 꽃 선물이에요!";p.bubbleUntil=Date.now()+4000;
+    addLog(`🌸 <b>${esc(pname(p))}</b>님이 꽃을 선물했어요! (궁합 ${compat(me.pillar,p.pillar).score}점)`);
+    pushHist("gift",`${pname(p)} → ${me.name}(${me.pillar.ko}) : 🌸 꽃 선물`);
+    bump(p,5,"gifted",20000);
+  }else if(m.t==="gift2"){
+    const p=players.get(m.id);if(!p||m.to!==me.id)return;
+    me.inv.recv++;saveInv();updateWealth();
+    effects.push({x:p.x,y:p.y-60,t:0,e:m.g});
+    p.bubble=`${m.g} 선물이에요!`;p.bubbleUntil=Date.now()+4000;
+    addLog(`${m.g} <b>${esc(pname(p))}</b>님에게서 선물이 도착했어요!`);
+    pushHist("gift",`${pname(p)} → ${me.name}(${me.pillar.ko}) : ${m.g} 선물`);
+    bump(p,6,"gifted",8000);
+  }else if(m.t==="tradeOffer"){
+    if(m.to!==me.id)return;
+    const p=players.get(m.from);if(!p)return;
+    incoming={oid:m.oid,p,give:m.give,want:m.want,exp:Date.now()+25000};renderOffer();
+    addLog(`🔄 <b>${esc(pname(p))}</b>님이 교환을 제안했어요`);
+  }else if(m.t==="tradeReply"){
+    if(m.to!==me.id||!trade||trade.oid!==m.oid)return;
+    const p=trade.p;
+    if(m.ok){
+      applyTrade(trade.give,trade.want);bump(p,3,"traded",10000);
+      addLog(`🤝 <b>${esc(pname(p))}</b>님과 교환 성사!`);
+      pushHist("trade",`${me.name}(${me.pillar.ko}) ↔ ${pname(p)} : 🪙${trade.give.coin}·🌸${trade.give.flower} ⇄ 🪙${trade.want.coin}·🌸${trade.want.flower}`);
+      trade=null;renderTrade();toast("교환 성사! 🤝");
+    }else{trade.wait=false;trade.msg=`${p.name}님이 거절했어요`;renderTrade()}
+  }else if(m.t==="bye"){
+    const p=players.get(m.id);if(p&&!p.npc){players.delete(m.id);addLog(`${esc(pname(p))}님이 떠났어요`);}
+  }
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
+
+/* ========= 친밀도 ========= */
+const LEVELS=[[0,"낯선 사이"],[2,"인사한 사이"],[6,"아는 사이"],[12,"친구"],[20,"단짝"]];
+function fkey(p){return p.name+"-"+p.pillar.ko}
+function score(p){return (friends[fkey(p)]||{s:0}).s}
+function level(s){let l=0;LEVELS.forEach((v,i)=>{if(s>=v[0])l=i});return l}
+function bump(p,n,kind,cool){
+  const now=Date.now();
+  if(now-(me[kind][p.id]||0)<cool)return false;
+  me[kind][p.id]=now;
+  const k=fkey(p),before=level(score(p));
+  friends[k]=friends[k]||{s:0};friends[k].s+=n;
+  try{localStorage.setItem("ilju.f."+myKey,JSON.stringify(friends))}catch(e){}
+  const after=level(score(p));
+  effects.push({x:me.x,y:me.y-70,t:0,e:"💚"});
+  if(after>before)addLog(`🎉 <b>${esc(pname(p))}</b>님과 <b>${LEVELS[after][1]}</b>가 되었어요!`);
+  if(selected===p)renderInfo();
+  return true;
+}
+
+/* ========= 상호작용: 이동·인사·대화·선물·교환 ========= */
+function approach(p,type){
+  if(dist(p,me)>NEAR){toast(`${p.name}님에게 다가갈게요 🚶`);me.tx=p.x-30;me.ty=p.y+10;me.pending={type,id:p.id};return false}
+  return true;
+}
+function npcLine(p,text){
+  const c=compat(me.pillar,p.pillar);
+  if(/궁합/.test(text))return `우리 궁합 ${c.score}점, ${c.label}래요! ${c.score>=COMPAT_OK?"😍 꽃 선물도 할 수 있겠네요":"ㅎㅎ 그래도 친구는 될 수 있죠"}`;
+  if(/코인|재물|돈/.test(text))return "코인은 공원 곳곳에 떨어져 있어요. 반짝이는 걸 찾아보세요 🪙";
+  if(/교환|거래|물물/.test(text))return `저는 꽃 한 송이를 코인 ${p.rate}개로 쳐요. 프로필에서 교환을 제안해 보세요 🔄`;
+  if(/꽃/.test(text))return "꽃은 🌼 반짝이는 꽃밭에서 주울 수 있어요. 궁합 좋은 분께 선물해 보세요 🌸";
+  if(/안녕|반가|하이/.test(text))return pick(GREET_R);
+  return p.metMe?pick(CHAT_R):`${me.name}님은 ${me.pillar.ko}일주시네요! 반가워요 😊`;
+}
+function say(text){
+  me.bubble=text;me.bubbleUntil=Date.now()+5000;
+  addLog(`<b>${esc(pname(me))}</b>: ${esc(text)}`);
+  Net.send({t:"chat",id:me.id,text});
+  const near=[...players.values()].filter(p=>p!==me&&dist(p,me)<170);
+  near.forEach(p=>bump(p,1,"chatted",8000));
+  const npcs=near.filter(p=>p.npc).sort((a,b)=>dist(a,me)-dist(b,me));
+  if(npcs.length){
+    const p=npcs[0];
+    p.replyAt=Date.now()+1100+Math.random()*900;
+    p.replyTxt=npcLine(p,text);p.metMe=true;
+  }else if(!near.length&&[...players.values()].some(p=>p!==me)) toast("가까이 가면 대화 상대가 반응해요");
+}
+function greet(p){
+  if(!approach(p,"greet"))return;
+  me.bubble=`👋 안녕하세요, ${p.name}님!`;me.bubbleUntil=Date.now()+4000;
+  effects.push({x:me.x,y:me.y-60,t:0,e:"👋"});
+  Net.send({t:"greet",id:me.id,to:p.id});
+  const ok=bump(p,2,"greeted",15000);
+  if(!ok)toast("방금 인사했어요 ㅎㅎ");
+  if(p.npc){p.replyAt=Date.now()+1000+Math.random()*800;p.replyTxt=pick(GREET_R);p.metMe=true;}
+  addLog(`${esc(p.name)}님에게 인사했어요 👋`);
+}
+function giftFlower(p){
+  const c=compat(me.pillar,p.pillar);
+  if(c.score<COMPAT_OK){toast(`궁합 ${COMPAT_OK}점 이상일 때 꽃을 선물할 수 있어요 (지금 ${c.score}점)`);return}
+  if(me.inv.flower<1){toast("꽃이 없어요! 🌼 꽃밭에서 주워오세요");return}
+  if(!approach(p,"gift"))return;
+  me.inv.flower--;saveInv();updateWealth();
+  effects.push({x:p.x,y:p.y-60,t:0,e:"🌸"});
+  me.bubble=`🌸 ${p.name}님, 꽃 선물이에요!`;me.bubbleUntil=Date.now()+4000;
+  Net.send({t:"gift",id:me.id,to:p.id});
+  bump(p,5,"gifted",20000);
+  addLog(`🌸 ${esc(p.name)}님에게 꽃을 선물했어요 (궁합 ${c.score}점)`);
+  pushHist("gift",`${me.name}(${me.pillar.ko}) → ${pname(p)} : 🌸 꽃 선물`);
+  if(p.npc){
+    p.replyAt=Date.now()+1200;p.replyTxt=`와, 꽃이다! 고마워요 🌸 답례로 코인 3개 드릴게요`;p.metMe=true;
+    setTimeout(()=>{if(!me)return;me.inv.coin+=3;saveInv();updateWealth();effects.push({x:me.x,y:me.y-60,t:0,e:"+3 🪙"})},1600);
+  }
+  if(selected===p)renderInfo();
+}
+function nearest(){
+  let b=null,bd=1e9;
+  players.forEach(p=>{if(p===me)return;const d=dist(p,me);if(d<bd){bd=d;b=p}});
+  return b;
+}
+function doSend(){
+  const t=$("msg").value.trim();if(!t)return;
+  $("msg").value="";say(t);
+}
+$("send").onclick=doSend;
+$("msg").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();doSend();}e.stopPropagation()});
+$("waveBtn").onclick=()=>{const p=nearest();if(p)greet(p)};
+$("shopBtn").onclick=()=>{
+  if(!me)return;
+  if(dist(me,SHOP)>SHOP.r+70){me.tx=SHOP.x;me.ty=SHOP.y+SHOP.r+24;me.pending={type:"shop"};toast("선물 가게로 이동해요 🚶")}
+  else openShop();
+};
+$("mapBtn").onclick=()=>{miniOn=!miniOn;$("mapBtn").textContent=miniOn?"🗺 닫기":"🗺 보기"};
+$("exit").onclick=()=>{Net.send({t:"bye",id:me.id});location.reload()};
+
+/* ========= 선물 가게 ========= */
+let shopGive=null;
+function openShop(){shopGive=null;renderShop();$("shop").style.display="block"}
+function renderShop(){
+  const box=me.inv.gifts||[];
+  $("shop").innerHTML=`<h3>🎁 선물 가게</h3>
+   <div class="meta">코인으로 선물을 사서 좋은 사람에게 주세요 · 보유 🪙 <b>${me.inv.coin}</b></div>
+   <div class="sec">선물 목록</div>
+   ${GIFTS.map((g,i)=>`<div class="step"><span>${g[0]} ${g[1]}</span><span class="ctl"><b style="font-size:13px;color:#a0782a">🪙${g[2]}</b><button class="gbuy" data-b="${i}" ${me.inv.coin<g[2]?"disabled":""}>구매</button></span></div>`).join("")}
+   <div class="sec">🎁 내 선물 보관함</div>
+   ${box.length?box.map((g,i)=>`<div class="step"><span>${g}</span><button class="ggive" data-g="${i}">주기</button></div>`).join(""):'<div class="meta">구매한 선물이 여기에 보관돼요</div>'}
+   <div class="btns"><button id="sclose">닫기</button></div>`;
+}
+$("shop").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b||!me)return;
+  if(b.id==="sclose"){$("shop").style.display="none";return}
+  if(b.dataset.b!==undefined){
+    const g=GIFTS[+b.dataset.b];
+    if(me.inv.coin<g[2]){toast("코인이 부족해요");return}
+    me.inv.coin-=g[2];(me.inv.gifts=me.inv.gifts||[]).push(g[0]);
+    saveInv();updateWealth();renderShop();toast(`${g[0]} ${g[1]} 구매! 보관함에 넣었어요`);
+  }else if(b.dataset.g!==undefined){
+    const idx=+b.dataset.g,em=me.inv.gifts[idx];
+    const list=[...players.values()].filter(p=>p!==me);
+    if(!list.length){toast("지금 공원에 줄 수 있는 사람이 없어요");return}
+    $("shop").innerHTML=`<h3>${em} 누구에게 줄까요?</h3>
+     <div class="meta">선물할 상대를 선택하세요</div>
+     ${list.map(p=>`<div class="step"><span>${esc(pname(p))}${p.npc?' <small style="color:#999">(주민)</small>':""}</span><button class="ggive" data-to="${p.id}">선물</button></div>`).join("")}
+     <div class="btns"><button id="sback">돌아가기</button></div>`;
+    shopGive={idx,em};
+  }else if(b.dataset.to!==undefined&&shopGive){
+    const p=players.get(b.dataset.to);
+    if(p)deliverGift(p,shopGive.em);
+  }else if(b.id==="sback"){shopGive=null;renderShop()}
+});
+function deliverGift(p,em){
+  const i=me.inv.gifts.indexOf(em);
+  if(i<0){renderShop();return}
+  me.inv.gifts.splice(i,1);saveInv();updateWealth();
+  effects.push({x:p.x,y:p.y-60,t:0,e:em});
+  p.bubble=`${em} 선물 고마워요!`;p.bubbleUntil=Date.now()+4000;
+  Net.send({t:"gift2",id:me.id,to:p.id,g:em});
+  bump(p,6,"gifted",8000);
+  addLog(`${em} ${esc(pname(p))}님에게 선물을 줬어요!`);
+  pushHist("gift",`${me.name}(${me.pillar.ko}) → ${pname(p)} : ${em} 선물`);
+  if(p.npc){p.metMe=true;p.replyAt=Date.now()+1000;p.replyTxt="와! 이런 선물이라니, 정말 고마워요 🥰";
+    setTimeout(()=>{if(!me)return;me.inv.coin+=5;saveInv();updateWealth();effects.push({x:me.x,y:me.y-60,t:0,e:"+5 🪙"})},1600)}
+  shopGive=null;renderShop();
+}
+
+function addLog(html){
+  const d=document.createElement("div");d.innerHTML=html;$("log").appendChild(d);
+  while($("log").children.length>6)$("log").firstChild.remove();
+  setTimeout(()=>{d.style.opacity=0;setTimeout(()=>d.remove(),1000)},9000);
+}
+let toastT;function toast(t){const e=$("toast");e.textContent=t;e.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>e.style.opacity=0,2200)}
+
+/* ========= 물물 교환 ========= */
+function applyTrade(give,want){
+  const i=me.inv;
+  i.coin=Math.max(0,i.coin-give.coin)+want.coin;
+  i.flower=Math.max(0,i.flower-give.flower)+want.flower;
+  saveInv();updateWealth();
+}
+function openTrade(p){
+  if(!approach(p,"trade"))return;
+  selected=null;renderInfo();
+  trade={p,give:{coin:0,flower:0},want:{coin:0,flower:0},msg:"",wait:false,oid:null};renderTrade();
+}
+function renderTrade(){
+  const t=trade;
+  if(!t){$("trade").style.display="none";return}
+  const p=t.p,inv=me.inv;
+  const row=(side,k,icon,name,have)=>`<div class="step"><span>${icon} ${name}${have!=null?` <small style="color:#999">(보유 ${have})</small>`:""}</span><span class="ctl">
+    <button data-s="${side}" data-k="${k}" data-d="-5">−5</button><button data-s="${side}" data-k="${k}" data-d="-1">−</button><b>${t[side][k]}</b><button data-s="${side}" data-k="${k}" data-d="1">+</button><button data-s="${side}" data-k="${k}" data-d="5">+5</button></span></div>`;
+  $("trade").style.display="block";
+  $("trade").innerHTML=`<h3>🔄 ${esc(p.name)}님과 물물 교환</h3>
+   <div class="meta">${p.npc?`상대 보유 🪙${p.inv.coin} · 🌸${p.inv.flower} · 꽃 1송이를 코인 ${p.rate}개로 쳐요`:"상대가 수락하면 교환이 성사돼요"}</div>
+   <div class="sec">내가 줄 것</div>${row("give","coin","🪙","코인",inv.coin)}${row("give","flower","🌸","꽃",inv.flower)}
+   <div class="sec">받고 싶은 것</div>${row("want","coin","🪙","코인",p.npc?p.inv.coin:null)}${row("want","flower","🌸","꽃",p.npc?p.inv.flower:null)}
+   <div id="tmsg">${esc(t.msg||"")}</div>
+   <div class="btns"><button class="y" id="tgo" ${t.wait?"disabled":""}>${t.wait?"응답 대기 중…":"제안하기"}</button><button id="tx">닫기</button></div>`;
+}
+$("trade").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b||!trade)return;
+  if(b.id==="tx"){trade=null;renderTrade();return}
+  if(b.id==="tgo"){proposeTrade();return}
+  const s=b.dataset.s;if(!s||trade.wait)return;
+  const k=b.dataset.k,d=+b.dataset.d,p=trade.p;
+  const max=s==="give"?me.inv[k]:(p.npc?p.inv[k]:99);
+  trade[s][k]=Math.max(0,Math.min(max,trade[s][k]+d));trade.msg="";renderTrade();
+});
+function proposeTrade(){
+  const t=trade,p=t.p,g=t.give,w=t.want;
+  if(g.coin+g.flower+w.coin+w.flower===0){t.msg="주고받을 수량을 정해 주세요";renderTrade();return}
+  if(g.coin>me.inv.coin||g.flower>me.inv.flower){t.msg="내 재물이 부족해요";renderTrade();return}
+  if(p.npc){
+    const vg=g.coin+g.flower*p.rate,vw=w.coin+w.flower*p.rate;
+    let ok=false,msg;
+    if(w.coin>p.inv.coin||w.flower>p.inv.flower)msg=`그만큼은 없어요 (제 보유 🪙${p.inv.coin} 🌸${p.inv.flower})`;
+    else if(vw===0){ok=true;msg="선물이에요? 고마워요 😊"}
+    else if(vg>=vw){ok=true;msg=vg>vw?"넉넉히 주시네요, 고마워요! 🤝":"좋아요! 교환해요 🤝"}
+    else msg=`조금 부족해요. 저는 꽃 한 송이를 코인 ${p.rate}개로 쳐요 (제 계산엔 ${vw-vg} 모자라요)`;
+    p.bubble=msg;p.bubbleUntil=Date.now()+4500;p.metMe=true;
+    if(ok){
+      applyTrade(g,w);
+      p.inv.coin+=g.coin-w.coin;p.inv.flower+=g.flower-w.flower;
+      bump(p,3,"traded",10000);addLog(`🤝 ${esc(p.name)}님과 교환 성사!`);
+      pushHist("trade",`${me.name}(${me.pillar.ko}) ↔ ${pname(p)} : 🪙${g.coin}·🌸${g.flower} ⇄ 🪙${w.coin}·🌸${w.flower}`);
+      t.give={coin:0,flower:0};t.want={coin:0,flower:0};
+    }
+    t.msg=msg;renderTrade();
+  }else{
+    t.oid="o"+Math.random().toString(36).slice(2,8);t.wait=true;t.msg="제안을 보냈어요. 상대의 응답을 기다려요…";
+    Net.send({t:"tradeOffer",oid:t.oid,from:me.id,to:p.id,give:g,want:w});renderTrade();
+    const oid=t.oid;setTimeout(()=>{if(trade&&trade.oid===oid&&trade.wait){trade.wait=false;trade.msg="응답이 없어요";renderTrade()}},25000);
+  }
+}
+function renderOffer(){
+  const o=incoming;
+  if(!o){$("offer").style.display="none";return}
+  const f=x=>`🪙${x.coin} · 🌸${x.flower}`;
+  $("offer").style.display="block";
+  $("offer").innerHTML=`<h3>🔄 교환 제안</h3><div class="meta"><b>${esc(pname(o.p))}</b>님이 제안했어요</div>
+   <div class="step"><span>상대가 줄 것</span><b>${f(o.give)}</b></div>
+   <div class="step"><span>내가 줄 것</span><b>${f(o.want)}</b></div>
+   <div class="btns"><button class="g" id="oa">수락</button><button id="od">거절</button></div>`;
+  $("oa").onclick=()=>{
+    const o=incoming;incoming=null;renderOffer();
+    if(o.want.coin>me.inv.coin||o.want.flower>me.inv.flower){toast("내 재물이 부족해요");Net.send({t:"tradeReply",oid:o.oid,to:o.p.id,ok:false});return}
+    applyTrade(o.want,o.give);bump(o.p,3,"traded",10000);
+    Net.send({t:"tradeReply",oid:o.oid,to:o.p.id,ok:true});
+    addLog(`🤝 <b>${esc(pname(o.p))}</b>님과 교환 성사!`);
+    pushHist("trade",`${me.name}(${me.pillar.ko}) ↔ ${pname(o.p)} : 🪙${o.want.coin}·🌸${o.want.flower} ⇄ 🪙${o.give.coin}·🌸${o.give.flower}`);
+    toast("교환 성사! 🤝");
+  };
+  $("od").onclick=()=>{const o=incoming;incoming=null;renderOffer();Net.send({t:"tradeReply",oid:o.oid,to:o.p.id,ok:false})};
+}
+
+/* ========= 프로필 카드 ========= */
+function renderInfo(){
+  const p=selected;if(!p){$("info").style.display="none";return}
+  const s=score(p),l=level(s),c=compat(me.pillar,p.pillar),ok=c.score>=COMPAT_OK;
+  $("info").style.display="block";
+  $("info").innerHTML=`<h3>${esc(pname(p))}</h3>
+   <div class="meta">${p.pillar.hanja}일주 · 일간 ${p.pillar.elem} · ${p.g==="M"?"남성":"여성"}${p.npc?" · 공원 주민":""}</div>
+   <div class="meta"><b>궁합 ${c.score}점</b> · ${c.label}${ok?" 💞":""}</div>
+   <div class="cbar"><div style="width:${c.score}%"></div></div>
+   <div>${c.tags.map(t=>`<span class="tag${t[1]?"":" bad"}">${t[0]}</span>`).join("")}</div>
+   <div class="hearts">${"💚".repeat(l)}${"🤍".repeat(4-l)}</div>
+   <div class="meta">${LEVELS[l][1]} · 친밀도 ${s}${l<4?` (다음 단계 ${LEVELS[l+1][0]})`:""}</div>
+   <div class="btns"><button class="g" id="ig">👋 인사</button><button class="p" id="if">🌸 꽃선물</button><button class="y" id="it">🔄 교환</button><button id="ic">닫기</button></div>
+   ${ok?"":`<div class="meta" style="margin-top:6px">꽃선물은 궁합 ${COMPAT_OK}점 이상일 때 가능해요</div>`}`;
+  $("ig").onclick=()=>greet(p);$("if").onclick=()=>giftFlower(p);$("it").onclick=()=>openTrade(p);
+  $("ic").onclick=()=>{selected=null;renderInfo()};
+}
+
+/* ========= 입력 ========= */
+const keys={};
+addEventListener("keydown",e=>{if(document.activeElement===$("msg"))return;keys[e.key.toLowerCase()]=true;if(e.key==="Enter")$("msg").focus()});
+addEventListener("keyup",e=>{keys[e.key.toLowerCase()]=false});
+const cv=$("cv"),ctx=cv.getContext("2d");
+let scale=1.2,dpr=1,vw=0,vh=0,cam={x:0,y:0},miniOn=true;
+function resize(){dpr=window.devicePixelRatio||1;vw=innerWidth;vh=innerHeight;cv.width=vw*dpr;cv.height=vh*dpr;scale=Math.min(vw,vh)<600?1.05:1.35}
+addEventListener("resize",resize);
+cv.addEventListener("pointerdown",e=>{
+  if(!me)return;
+  const r=cv.getBoundingClientRect(),wx=(e.clientX-r.left)/scale+cam.x,wy=(e.clientY-r.top)/scale+cam.y;
+  let hit=null;players.forEach(p=>{if(p!==me&&Math.hypot(p.x-wx,p.y-12-wy)<26)hit=p});
+  if(hit){selected=hit;renderInfo();return}
+  selected=null;renderInfo();
+  if(!blocked(wx,wy)){me.tx=wx;me.ty=wy;me.pending=null}
+  document.activeElement&&document.activeElement.blur();
+});
+
+/* ========= 업데이트 ========= */
+function tryMove(p,dx,dy){
+  let moved=false;
+  if(!blocked(p.x+dx,p.y)){p.x+=dx;moved=true}
+  if(!blocked(p.x,p.y+dy)){p.y+=dy;moved=true}
+  return moved;
+}
+let last=0,netT=0,cleanT=0;
+function update(dt){
+  const now=Date.now();
+  // 나
+  let kx=(keys.arrowright||keys.d?1:0)-(keys.arrowleft||keys.a?1:0), ky=(keys.arrowdown||keys.s?1:0)-(keys.arrowup||keys.w?1:0);
+  me.moving=false;
+  if(kx||ky){const l=Math.hypot(kx,ky);me.tx=null;me.pending=null;
+    if(tryMove(me,kx/l*SPEED*dt,ky/l*SPEED*dt)){me.moving=true;if(kx)me.face=kx>0?1:-1}
+  }else if(me.tx!=null){
+    const dx=me.tx-me.x,dy=me.ty-me.y,d=Math.hypot(dx,dy);
+    if(d<5){me.tx=null;
+      if(me.pending){const a=me.pending;me.pending=null;
+        if(a.type==="shop"){if(dist(me,SHOP)<=SHOP.r+70)openShop();else toast("선물 가게 근처에서 이용할 수 있어요")}
+        else{const p=players.get(a.id);
+        if(p&&dist(p,me)<=NEAR){({greet:greet,trade:openTrade,gift:giftFlower})[a.type](p)}}}
+    }else{
+      const st=Math.min(d,SPEED*dt);
+      if(tryMove(me,dx/d*st,dy/d*st)){me.moving=true;if(Math.abs(dx)>2)me.face=dx>0?1:-1}else{me.tx=null;me.pending=null}
+    }
+  }
+  // 코인·꽃 줍기
+  for(const c of pickups()){if(Math.hypot(c.x-me.x,c.y-me.y)<24){takePickup(c)}}
+  cleanT+=dt;if(cleanT>20){cleanT=0;const e=Math.floor(now/EP);taken.forEach(id=>{if(+id.split("-")[0]<e-2)taken.delete(id)})}
+  // 다른 사람 / NPC
+  players.forEach(p=>{
+    if(p===me)return;
+    if(!p.npc&&p.tx2==null)return;
+    if(p.npc){
+      p.moving=false;
+      if(p.wait>0){p.wait-=dt}
+      else if(p.tx==null){
+        for(let i=0;i<10;i++){const a=Math.random()*6.28,r=80+Math.random()*220,x=p.x+Math.cos(a)*r,y=p.y+Math.sin(a)*r;if(!blocked(x,y)){p.tx=x;p.ty=y;break}}
+        if(p.tx==null)p.wait=1;
+      }else{
+        const dx=p.tx-p.x,dy=p.ty-p.y,d=Math.hypot(dx,dy);
+        if(d<5){p.tx=null;p.wait=2+Math.random()*5}
+        else{const st=Math.min(d,90*dt);if(tryMove(p,dx/d*st,dy/d*st)){p.moving=true;if(Math.abs(dx)>2)p.face=dx>0?1:-1}else{p.tx=null;p.wait=1}}
+      }
+      if(p.replyAt&&now>=p.replyAt){
+        p.bubble=p.replyTxt;p.bubbleUntil=now+4500;p.replyAt=0;p.wait=3;
+        if(dist(p,me)<280)addLog(`<b>${esc(pname(p))}</b>: ${esc(p.replyTxt)}`);
+      }else if(!p.replyAt&&now>p.bubbleUntil&&Math.random()<dt*0.02){
+        let q=null;players.forEach(o=>{if(o.npc&&o!==p&&!o.replyAt&&dist(o,p)<120)q=o});
+        if(q&&Math.random()<.6){p.bubble=`${q.name}님 안녕~ 👋`;p.bubbleUntil=now+3500;q.replyAt=now+1500;q.replyTxt=`${p.name}님 안녕하세요! 😊`}
+        else{p.bubble=pick(NPC_TALK);p.bubbleUntil=now+3500}
+      }
+    }else{
+      p.x+=(p.tx2-p.x)*Math.min(1,dt*10);p.y+=(p.ty2-p.y)*Math.min(1,dt*10);
+      if(now-p.seen>3000){players.delete(p.id)}
+    }
+  });
+  // 궁합 맞는 사람과 처음 마주치면 알려주기
+  players.forEach(p=>{
+    if(p===me||me.met[p.id]||dist(p,me)>120)return;
+    me.met[p.id]=1;
+    const c=compat(me.pillar,p.pillar);
+    if(c.score>=COMPAT_OK){
+      effects.push({x:p.x,y:p.y-70,t:0,e:"💞"});
+      addLog(`💞 <b>${esc(pname(p))}</b>님과 궁합 <b>${c.score}점</b> (${c.label})! 꽃을 선물해 보세요 🌸`);
+      toast(`💞 ${p.name}님과 궁합 ${c.score}점! ${c.label}`);
+    }
+  });
+  if(incoming&&now>incoming.exp){const o=incoming;incoming=null;renderOffer();Net.send({t:"tradeReply",oid:o.oid,to:o.p.id,ok:false})}
+  netT+=dt;if(netT>0.4){netT=0;Net.send({t:"state",p:pub(me)})}
+  effects.forEach(e=>e.t+=dt);effects=effects.filter(e=>e.t<1.4);
+  parts.forEach(q=>{q.v+=q.vy*dt;q.u+=q.vx*dt;q.ph+=dt;if(q.v>1.05){q.v=-.05;q.u=Math.random()}if(q.u>1.05)q.u=-.05;if(q.u<-.05)q.u=1.05});
+  $("count").textContent=`${PARK.emoji} ${PARK.name} · ${players.size}/20명`;
+  // 카메라
+  cam.x=Math.max(0,Math.min(W-vw/scale,me.x-vw/scale/2));
+  cam.y=Math.max(0,Math.min(H-vh/scale,me.y-vh/scale/2));
+  if(W<vw/scale)cam.x=(W-vw/scale)/2;if(H<vh/scale)cam.y=(H-vh/scale)/2;
+}
+
+/* ========= 그리기 ========= */
+function rr(x,y,w,h,r){ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,w,h,r);else ctx.rect(x,y,w,h)}
+function drawWorld(t){
+  ctx.fillStyle=PARK.grass[0];ctx.fillRect(0,0,W,H);
+  ctx.fillStyle=PARK.grass[1];for(let y=0;y<H;y+=80)for(let x=(y/80%2)*80;x<W;x+=160)ctx.fillRect(x,y,80,80);
+  flowers.forEach(f=>{ctx.fillStyle=f.c;ctx.beginPath();ctx.arc(f.x,f.y,3,0,6.3);ctx.fill()});
+  // 길
+  ctx.fillStyle=PARK.path;ctx.fillRect(0,520,W,60);ctx.fillRect(770,0,60,H);
+  ctx.beginPath();ctx.arc(800,550,120,0,6.3);ctx.fill();
+  ctx.strokeStyle=PARK.pathEdge;ctx.lineWidth=3;ctx.beginPath();ctx.arc(800,550,120,0,6.3);ctx.stroke();
+  // 연못
+  ctx.fillStyle=PARK.shore;ctx.beginPath();ctx.ellipse(POND.x,POND.y,POND.rx+8,POND.ry+8,0,0,6.3);ctx.fill();
+  ctx.fillStyle=PARK.water;ctx.beginPath();ctx.ellipse(POND.x,POND.y,POND.rx,POND.ry,0,0,6.3);ctx.fill();
+  ctx.strokeStyle="rgba(255,255,255,.5)";ctx.lineWidth=2;
+  for(let i=0;i<3;i++){const k=(t*0.4+i/3)%1;ctx.globalAlpha=1-k;ctx.beginPath();ctx.ellipse(POND.x-40+i*40,POND.y+i*10-10,10+k*40,5+k*18,0,0,6.3);ctx.stroke()}
+  ctx.globalAlpha=1;
+  // 분수
+  ctx.fillStyle="#cfd6dc";ctx.beginPath();ctx.arc(FOUNT.x,FOUNT.y,FOUNT.r,0,6.3);ctx.fill();
+  ctx.fillStyle="#7fc3e8";ctx.beginPath();ctx.arc(FOUNT.x,FOUNT.y,FOUNT.r-9,0,6.3);ctx.fill();
+  ctx.fillStyle="#e9f6ff";ctx.beginPath();ctx.arc(FOUNT.x,FOUNT.y-4+Math.sin(t*3)*2,10,0,6.3);ctx.fill();
+  // 벤치
+  benches.forEach(b=>{ctx.fillStyle="#8b5e3c";rr(b.x-24,b.y-8,48,14,3);ctx.fill();ctx.fillStyle="#6d4a2f";ctx.fillRect(b.x-22,b.y+6,5,7);ctx.fillRect(b.x+17,b.y+6,5,7)});
+  // 선물 가게
+  ctx.fillStyle="rgba(0,0,0,.15)";ctx.beginPath();ctx.ellipse(SHOP.x,SHOP.y+26,54,12,0,0,6.3);ctx.fill();
+  ctx.fillStyle="#fdf3dc";rr(SHOP.x-46,SHOP.y-34,92,58,8);ctx.fill();
+  ctx.fillStyle="#e2735f";rr(SHOP.x-52,SHOP.y-46,104,20,8);ctx.fill();
+  ctx.fillStyle="#fff";ctx.font="bold 11px sans-serif";ctx.textAlign="center";ctx.fillText("선물 가게",SHOP.x,SHOP.y-32);
+  ctx.fillStyle="#8a5a33";rr(SHOP.x-13,SHOP.y-8,26,32,3);ctx.fill();
+  ctx.fillStyle="#ffe08a";ctx.fillRect(SHOP.x-38,SHOP.y-24,16,13);ctx.fillRect(SHOP.x+22,SHOP.y-24,16,13);
+  ctx.font="15px sans-serif";ctx.fillText("🎁",SHOP.x-30,SHOP.y+38);ctx.fillText("🛍",SHOP.x+30,SHOP.y+38);
+}
+function drawTree(tr){
+  const s=tr.s;
+  ctx.fillStyle="rgba(0,0,0,.15)";ctx.beginPath();ctx.ellipse(tr.x,tr.y+4,22*s,8*s,0,0,6.3);ctx.fill();
+  ctx.fillStyle=PARK.trunk;ctx.fillRect(tr.x-5*s,tr.y-26*s,10*s,28*s);
+  ctx.fillStyle=tr.c1;ctx.beginPath();ctx.arc(tr.x,tr.y-46*s,30*s,0,6.3);ctx.fill();
+  ctx.fillStyle=tr.c2;ctx.beginPath();ctx.arc(tr.x-10*s,tr.y-54*s,18*s,0,6.3);ctx.fill();
+}
+function drawBubble(p,y){
+  const now=Date.now();if(now>p.bubbleUntil||!p.bubble)return;
+  const lines=[];for(let i=0;i<p.bubble.length;i+=13)lines.push(p.bubble.slice(i,i+13));
+  ctx.font="12px sans-serif";
+  const w=Math.max(...lines.map(l=>ctx.measureText(l).width))+16,h=lines.length*15+10;
+  const bx=p.x-w/2,by=y-h-6;
+  ctx.fillStyle="rgba(255,255,255,.97)";rr(bx,by,w,h,9);ctx.fill();
+  ctx.beginPath();ctx.moveTo(p.x-5,by+h);ctx.lineTo(p.x,by+h+6);ctx.lineTo(p.x+5,by+h);ctx.fill();
+  ctx.fillStyle="#222";ctx.textAlign="center";lines.forEach((l,i)=>ctx.fillText(l,p.x,by+17+i*15));
+}
+function drawPlayer(p,t){
+  const bob=p.moving?Math.sin(t*12+p.x)*2:0, sw=p.moving?Math.sin(t*12+p.x)*5:0;
+  ctx.save();ctx.translate(p.x,p.y);
+  if(selected===p){ctx.strokeStyle="#fff";ctx.lineWidth=2;ctx.setLineDash([4,3]);ctx.beginPath();ctx.ellipse(0,2,20,9,0,0,6.3);ctx.stroke();ctx.setLineDash([])}
+  ctx.fillStyle="rgba(0,0,0,.22)";ctx.beginPath();ctx.ellipse(0,2,13,5,0,0,6.3);ctx.fill();
+  ctx.scale(p.face,1);
+  ctx.strokeStyle="#5b4a3a";ctx.lineWidth=4;ctx.lineCap="round";
+  ctx.beginPath();ctx.moveTo(-4,-10);ctx.lineTo(-4+sw,0);ctx.moveTo(4,-10);ctx.lineTo(4-sw,0);ctx.stroke();
+  ctx.fillStyle=p.pillar.color;rr(-10,-29+bob,20,21,6);ctx.fill();
+  ctx.fillStyle="rgba(255,255,255,.25)";ctx.fillRect(-10,-20+bob,20,3);
+  ctx.fillStyle="#f6d5b5";ctx.beginPath();ctx.arc(0,-37+bob,9,0,6.3);ctx.fill();
+  ctx.fillStyle="#3a2a20";
+  if(p.g==="F"){ctx.beginPath();ctx.arc(0,-38+bob,10,Math.PI,0);ctx.fill();ctx.fillRect(-10,-38+bob,4,15);ctx.fillRect(6,-38+bob,4,15);ctx.beginPath();ctx.arc(-9,-46+bob,4,0,6.3);ctx.fill()}
+  else{ctx.beginPath();ctx.arc(0,-39+bob,9.5,Math.PI,0);ctx.fill();ctx.fillRect(-9.5,-39+bob,4,5)}
+  ctx.fillStyle="#222";ctx.beginPath();ctx.arc(3,-36+bob,1.4,0,6.3);ctx.arc(-2,-36+bob,1.4,0,6.3);ctx.fill();
+  ctx.restore();
+  // 이름표
+  const label=pname(p);ctx.font=(p===me?"bold ":"")+"12px sans-serif";ctx.textAlign="center";
+  const tw=ctx.measureText(label).width+14,ty=p.y-62;
+  ctx.fillStyle=p===me?"rgba(255,224,138,.95)":"rgba(0,0,0,.55)";rr(p.x-tw/2,ty-13,tw,18,9);ctx.fill();
+  ctx.fillStyle=p===me?"#333":"#fff";ctx.fillText(label,p.x,ty);
+  drawBubble(p,ty-16);
+}
+function draw(t){
+  ctx.setTransform(dpr*scale,0,0,dpr*scale,-cam.x*dpr*scale,-cam.y*dpr*scale);
+  ctx.fillStyle="#1d2b22";ctx.fillRect(cam.x-20,cam.y-20,vw/scale+40,vh/scale+40);
+  drawWorld(t);
+  pickups().forEach(c=>drawPickup(c,t));
+  const items=[];trees.forEach(tr=>items.push({y:tr.y,f:()=>drawTree(tr)}));
+  players.forEach(p=>items.push({y:p.y,f:()=>drawPlayer(p,t)}));
+  items.sort((a,b)=>a.y-b.y).forEach(i=>i.f());
+  effects.forEach(e=>{
+    ctx.globalAlpha=Math.max(0,1-e.t/1.4);ctx.font="bold 18px sans-serif";ctx.textAlign="center";
+    ctx.lineWidth=3;ctx.strokeStyle="rgba(0,0,0,.45)";ctx.strokeText(e.e,e.x,e.y-e.t*30);
+    ctx.fillStyle="#fff";ctx.fillText(e.e,e.x,e.y-e.t*30);ctx.globalAlpha=1;
+  });
+  if(me.tx!=null){ctx.strokeStyle="rgba(255,255,255,.8)";ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(me.tx,me.ty,8+Math.sin(t*6)*2,4,0,0,6.3);ctx.stroke()}
+  // 흩날리는 꽃잎/낙엽 (화면 기준)
+  if(parts.length){
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    parts.forEach(q=>{
+      ctx.fillStyle=q.c;ctx.globalAlpha=.8;ctx.beginPath();
+      ctx.ellipse(q.u*vw+Math.sin(q.ph)*12,q.v*vh,q.s,q.s*0.6,q.ph,0,6.3);ctx.fill();
+    });
+    ctx.globalAlpha=1;
+  }
+  if(miniOn)drawMini();
+}
+function drawMini(){
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  const mw=150,mh=Math.round(mw*H/W),mx=vw-mw-10,my=54;
+  ctx.globalAlpha=.92;ctx.fillStyle="rgba(255,253,246,.96)";rr(mx-6,my-6,mw+12,mh+12,10);ctx.fill();
+  ctx.globalAlpha=1;ctx.strokeStyle="#c9c4ab";ctx.lineWidth=1.5;rr(mx-6,my-6,mw+12,mh+12,10);ctx.stroke();
+  const sx=mw/W,sy=mh/H;
+  ctx.fillStyle="#a8d79b";rr(mx,my,mw,mh,6);ctx.fill();
+  ctx.fillStyle="#9ad0e8";ctx.beginPath();ctx.ellipse(mx+POND.x*sx,my+POND.y*sy,POND.rx*sx,POND.ry*sy,0,0,6.3);ctx.fill();
+  ctx.font="12px sans-serif";ctx.textAlign="center";ctx.fillText("🎁",mx+SHOP.x*sx,my+SHOP.y*sy+4);
+  players.forEach(p=>{ctx.fillStyle=p===me?"#f2b84b":"#e8574a";ctx.beginPath();ctx.arc(mx+p.x*sx,my+p.y*sy,p===me?3.5:2.5,0,6.3);ctx.fill()});
+  ctx.fillStyle="rgba(0,0,0,.55)";ctx.font="10px sans-serif";ctx.fillText("🎁 선물 가게",mx+mw/2,my+mh-6);
+}
+function loop(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  update(dt);draw(now/1000);requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
